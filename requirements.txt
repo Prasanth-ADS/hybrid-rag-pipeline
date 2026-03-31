@@ -1,0 +1,8 @@
+tiktoken
+nltk
+pdfplumber
+requests
+beautifulsoup4
+rank_bm25
+chromadb
+sentence-transformers

@@ -1,0 +1,128 @@
+[
+    {
+        "text": "1-bit AI Infra: Part 1.1, Fast and Lossless\nBitNet b1.58 Inference on CPUs\nJinhengWang\u2217, HansongZhou\u2217, TingSong\u2217, ShaoguangMao,\nShumingMa, HongyuWang, YanXia, FuruWei\u22c4\nMicrosoftResearch\nhttps://aka.ms/GeneralAI\nAbstract\nRecent advances in 1-bit Large Language Models (LLMs), such as Bit-\nNet [WMD+23] and BitNet b1.58 [MWM+24], present a promising approach\ntoenhancingtheefficiencyofLLMsintermsofspeedandenergyconsumption. ThesedevelopmentsalsoenablelocalLLMdeploymentacrossabroadrangeof\ndevices. Inthiswork,weintroduce bitnet.cpp,atailoredsoftwarestackdesigned\ntounlockthefullpotentialof1-bitLLMs. Specifically,wedevelopasetofkernels\nto support fast and lossless inference of ternary BitNet b1.58 LLMs on CPUs. Extensiveexperimentsdemonstratethatbitnet.cppachievessignificantspeedups,\nrangingfrom2.37xto6.17xonx86CPUsandfrom1.37xto5.07xonARMCPUs,\nacrossvariousmodelsizes. Thecodeisavailableataka.ms/bitnet. 70.0%\n55.4%\nHuman Reading Speed\nFigure1: ComparisonofinferencespeedandenergyconsumptionforvariousBitNetb1.58model\nsizes on an Apple M2 Ultra (ARM CPU) using llama.cpp(fp16) [lla] versus bitnet.cpp (ternary\nkernels).",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_1",
+        "chunk_id": "1-bit AI Infra.pdf_page_1_chunk_1"
+    },
+    {
+        "text": "Theresultsdemonstratethatbitnet.cppcanachievehumanreadingspeed,evenfora100B\nmodelonasingleCPU.Notably,bitnet.cppsignificantlyreducesenergyconsumptionacrossdifferent\nmodelsizes. \u2217Equalcontribution. \u22c4Correspondingauthor.T.Song,S.Mao,S.Ma,Y.Xia,F.WeiarewithMicrosoft\nResearch.J.WangandH.ZhouarewithPekingUniversity.H.WangiswithUniversityofChineseAcademyof\nSciences. Preprint. 4202\ntcO\n32\n]LC.sc[\n2v44161.0142:viXra",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_1",
+        "chunk_id": "1-bit AI Infra.pdf_page_1_chunk_2"
+    },
+    {
+        "text": "1 bitnet.cpp\nbitnet.cppisaninferenceframeworkfor1-bitLLMs(e.g.,BitNetb1.58models). Itprovideslossless\ninferencewhileoptimizingbothspeedandenergyconsumption. Theinitialreleaseofbitnet.cpp\nsupportsinferenceonCPUs. As illustrated in Figure 1, bitnet.cpp achieves speedups ranging from 1.37x to 5.07x on ARM\nCPUs,withlargermodelsexperiencinggreaterperformancegains. Additionally,itreducesenergy\nconsumptionby55.4%to70.0%,furtherboostingoverallefficiency. Onx86CPUs,speedupsrange\nfrom2.37xto6.17xwithenergyreductionsbetween71.9%and82.2%. Furthermore,bitnet.cppcan\nruna100BBitNetb1.58modelonasingleCPU,achievingspeedscomparabletohumanreading\n(5-7tokenspersecond)[Bry19],thussignificantlyenhancingthepotentialforrunningLLMsonlocal\ndevices. Tostartusingbitnet.cppforinference,followthesesteps:\n# Clone the repo\n1\ngit clone git clone \u2212\u2212recursive https://github.com/microsoft/BitNet.git\n2\ncd BitNet\n3\n4\n# Create a new conda environment (Recommended)\n5\nconda create \u2212n bitnet\u2212cpp python=3.9\n6\nconda activate bitnet\u2212cpp\n7\npip install \u2212r requirements.txt\n8\n9\n# Download the model from Hugging Face, convert it to quantized gguf\n10\nformat, and build the project\n# These models were neither trained nor released by Microsoft.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_2",
+        "chunk_id": "1-bit AI Infra.pdf_page_2_chunk_1"
+    },
+    {
+        "text": "We used\n11\nthem to demonstrate the inference capabilities of bitnet.cpp\npython setup_env.py \u2212\u2212hf\u2212repo HF1BitLLM/Llama3\u22128B\u22121.58\u2212100B\u2212tokens \u2212q\n12\ni2_s\n13\n# Or you can manually download the model and run it using a local path\n14\nhuggingface\u2212cli download HF1BitLLM/Llama3\u22128B\u22121.58\u2212100B\u2212tokens \u2212\u2212local\u2212dir\n15\nmodels/Llama3\u22128B\u22121.58\u2212100B\u2212tokens\npython setup_env.py \u2212md models/Llama3\u22128B\u22121.58\u2212100B\u2212tokens \u2212q i2_s\n16\n17\n# Run inference with the quantized model, use \u2212m to specify the model\n18\npath, \u2212p to specify the prompt\npython run_inference.py \u2212m models/Llama3\u22128B\u22121.58\u2212100B\u2212tokens/ggml\u2212model\u2212\n19\ni2_s.gguf \u2212p \"Daniel went back to the the the garden. Mary travelled\nto the kitchen. Sandra journeyed to the kitchen. Sandra went to the\nhallway. John went to the bedroom. Mary went back to the garden. Where is Mary?\\nAnswer:\"\n2 OptimizedKernelsfor1.58-bitModels\nbitnet.cppoffersasuiteofoptimizedkernels,includingI2_S,TL1andTL2. Thekernelsaredesigned\nforfastandlosslessinferenceof1.58-bitmodelsonbothx86andARMarchitectures. Unpack Pack\n-1 00\n0 01\n1 10\nTable1: I2_SKerneltransformseachfull-precisionweightintoa2-bitvaluetosavememoryand\nbandwidth.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_2",
+        "chunk_id": "1-bit AI Infra.pdf_page_2_chunk_2"
+    },
+    {
+        "text": "Unpack Pack\n-1 00\n0 01\n1 10\nTable1: I2_SKerneltransformseachfull-precisionweightintoa2-bitvaluetosavememoryand\nbandwidth. Whenperformingcomputation,the2-bitweightsareunpackedtotheoriginalvalues. I2_SKerneladoptsthevanillamultiply-then-additionmannertoperformthematrixmultiplication. As shown in Table 1, it transforms each full-precision weight into a 2-bit representation offline. 2",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_2",
+        "chunk_id": "1-bit AI Infra.pdf_page_2_chunk_3"
+    },
+    {
+        "text": "Duringcomputation,ittransformstheweightsbacktotheiroriginalvaluesandperformsthevanilla\nGEMVoperations. Werecommendusingitwithsufficientthreads,sinceitallowsthecompilerto\ngenerateefficientpipelinedinstructionsequences. Unpack Pack\n-1 -1 0000\n-1 0 0001\n-1 1 0010\n0 -1 0011\n0 0 0100\n0 1 0101\n1 -1 0110\n1 0 0111\n1 1 1000\nTable2: TL1Kerneltransformseverytwofull-precisionweightsinto4-bitindexandperformsLUT\ncomputation. TL1Kernelpreprocesseseverytwofull-precisionweightsbypackingtheminto4-bitindex(see\nTable2),andpre-computestheircorrespondingactivationsinto32 =9values. Theindex-valuepairs\narestoredinalookuptabletoperformLUTcomputation[PPK+22,WCC+24]. GEMVprocessing\nisperformedusinganint16LUTandaccumulationthroughaddition. Werecommendusingitwitha\nlimitednumberofthreadswhenservinglargemodels. Unpack Pack\n-1 -1 -1 11101\n-1 -1 0 11100\n-1 -1 1 11011\n-1 0 -1 11010\n...\n0 0 0 00000\n...\n1 0 1 01010\n1 1 -1 01011\n1 1 0 01100\n1 1 1 01101\nTable3: TL2Kernelcompresseseverythreefull-precisionweightsintoa1-bitsign(0or1)anda\n4-bitindex. TL2KernelissimilartoTL1.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_3",
+        "chunk_id": "1-bit AI Infra.pdf_page_3_chunk_1"
+    },
+    {
+        "text": "TL2KernelissimilartoTL1. Themajordifferenceisthatitcompresseseverythreeweightsintoa\n5-bitindex,whileTL1compresseseverytwoweightsintoa4-bitindex. Therefore,TL2achievesa\nhighercompressionratiothanTL1. Werecommendusingitinenvironmentswithlimitedmemoryor\nbandwidth,sinceitemploysLUTandreducesmodelsizeby1/6comparedtoTL1Kernel,thereby\nloweringbandwidthrequirements. 3 Evaluation\n3.1 InferencePerformance\nWeevaluatedbitnet.cppintermsofbothinferencespeedandenergycost. Comprehensivetests\nwere conducted on models with various parameter sizes, ranging from 125M to 100B. specific\nconfigurationsforeachmodelaredetailedintheAppendixA.ThesesizesrepresentpopularLLM\nconfigurations. Additionally,systematictestswereperformedonbothARMandx86architectures. For ARM, we used a Mac Studio with an Apple M2 Ultra processor and 64GB of memory for\n3",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_3",
+        "chunk_id": "1-bit AI Infra.pdf_page_3_chunk_2"
+    },
+    {
+        "text": "end-to-endtests. Forx86,aSurfaceLaptopStudio2withanIntelCorei7-13700Hprocessor(14\ncores,20threads)and64GBofmemorywasused. Wetestedtwoscenariosforeachdevice: onewithinferencelimitedtotwothreads,andtheother\nwithoutthreadrestrictions,reportingtheoptimalinferencespeed.Itwastoconsiderthelimitedthread\navailabilityonlocaldevices,providingamoreaccurateperformanceassessmentofBitNetb1.58in\nlocalenvironments. InferenceSpeed: Table4andTable5demonstratesignificantperformanceadvantagesofbitnet.cpp\noverllama.cpponbothARM(AppleM2)andx86(Inteli7-13700H)architectures, especiallyas\nmodelsizesincrease. bitnet.cppconsistentlyoutpacesllama.cpp,withspeedupsrangingfrom1.37x\nto 6.46x, depending on the model and architecture. On the Apple M2, speedups peak at 5.07x\nintheunlimitedthreadscenario,whileontheInteli7-13700H,bitnet.cppachievesupto6.46xin\nthread-limitedscenarios,makingitparticularlyeffectiveforlocalinferenceonresource-constrained\nsystems. Theperformancegapwidensasmodelsscaleup,withlargermodels(13Bandabove)benefitingthe\nmostfrombitnet.cpp\u2019soptimizations. OntheInteli7-13700H,bitnet.cppprovidessubstantialspeed\nimprovements,makingitwell-suitedforx86architecture,evenwithlimitedthreads.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_1"
+    },
+    {
+        "text": "OntheInteli7-13700H,bitnet.cppprovidessubstantialspeed\nimprovements,makingitwell-suitedforx86architecture,evenwithlimitedthreads. Whilesmaller\nmodels(125Mto1B)alsoseemeaningfulgains, theadvantagesofbitnet.cppbecomeespecially\ncriticalforlarger,morecomplexmodels,underscoringitsefficiencyinhandlingdemandingworkloads. Addingtotheobservedperformancedifferences,bandwidthlimitationsplayasignificantroleinthe\nvaryingefficacyofbitnet.cppacrossdifferentarchitectures,particularlywhencomparingtheApple\nM2andInteli7-13700H.DuetothelargerbandwidthoftheAppleM2,itachievessignificantlyfaster\nspeedimprovementswithbitnet.cppcomparedtotheInteli7-13700H,especiallywhenrunninglarger\nmodels.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_2"
+    },
+    {
+        "text": "CPU Kernel 125M 350M 700M 1B 1.5B 2.5B 3.8B 7B 13B 30B 70B 100B\nllama.cpp 434.40 186.56 114.47 85.60 60.95 39.73 28.31 15.61 8.79 3.78 1.71 N/A\nAPPLEM2 593.43 281.51 194.38 169.45 119.24 96.21 84.77 52.36 33.78 17.07 8.67 6.58\nbitnet.cpp\n(1.37x) (1.51x) (1.70x) (1.98x) (1.96x) (2.42x) (2.99x) (3.35x) (3.84x) (4.51x) (5.07x) (N/A)\nllama.cpp 164.04 56.67 30.73 22.31 15.02 11.07 5.85 3.30 1.78 N/A N/A N/A\nInteli7-13700H\n389.08 172.95 119.08 86.50 67.12 46.33 30.51 18.75 10.99 5.10 2.44 1.70\n20C64G bitnet.cpp\n(2.37x) (3.05x) (3.88x) (3.88x) (4.47x) (4.19x) (5.22x) (5.68x) (6.17x) (N/A) (N/A) (N/A)\nTable4: ComparisonofinferencespeedacrossdifferentCPUs(Unit: Tokens/Second)inanunlimited\nthreadsetting.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_3"
+    },
+    {
+        "text": "\"N/A\"indicatesthatthetestedCPUcannothostthespecifiedmodelsizewiththe\ngivenkernel.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_4"
+    },
+    {
+        "text": "\"N/A\"indicatesthatthetestedCPUcannothostthespecifiedmodelsizewiththe\ngivenkernel. CPU Kernel 125M 350M 700M 1B 1.5B 2.5B 3.8B 7B 13B 30B 70B 100B\nllama.cpp 251.95 95.18 53.93 41.36 26.67 17.61 11.88 6.71 3.73 1.60 0.71 N/A\nAPPLEM2 401.76 168.88 96.34 79.23 56.31 37.29 26.75 15.26 8.75 3.89 1.76 1.27\nbitnet.cpp\n(1.59x) (1.77x) (1.79x) (1.92x) (2.11x) (2.12x) (2.25x) (2.27x) (2.35x) (2.43x) (2.48x) (N/A)\nllama.cpp 119.84 41.57 18.56 13.92 8.99 6.95 3.49 1.92 1.30 N/A N/A N/A\nInteli7-13700H\n316.35 137.68 80.13 57.76 44.69 29.41 20.51 12.41 7.09 3.23 1.51 0.97\n20C64G bitnet.cpp\n(2.64x) (3.31x) (4.32x) (4.15x) (4.97x) (4.23x) (5.88x) (6.46x) (5.45x) (N/A) (N/A) (N/A)\nTable5: ComparisonofinferencespeedacrossdifferentCPUs(Unit: Tokens/Second)inathread-\nlimitedsetting,wherethenumberofavailableinferencethreadsissetto2.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_5"
+    },
+    {
+        "text": "\"N/A\"indicatesthatthe\ntestedCPUcannothostthespecifiedmodelsizewiththegivenkernel. EnergyCost: Weran700M,7Band70Bmodelsandreportedtheenergycost(J/token)withthe\nbest inference speed in the unlimited thread setting. Table 6 demonstrates a clear advantage of\nbitnet.cpp in reducing energy consumption. For the Apple M2, bitnet.cpp reduces energy usage\nby 55.4% to 70.0% depending on the model size. As model size increases, bitnet.cpp\u2019s energy\nefficiencybecomesmorepronounced,withthelargestmodel(70B)showinga70.0%reductionin\nenergy consumption compared to llama.cpp. This highlights bitnet.cpp\u2019s ability to deploy large-\nscale inference more efficiently, both in terms of speed and energy usage, which is crucial for\nenergy-constrainedenvironmentssuchasmobiledevicesoredgecomputing. OntheInteli7-13700H,energysavingswithbitnet.cppareevenmoredramatic,rangingfrom71.9%\nto82.2%formodelsupto7B.Althoughenergyconsumptiondataforthe70BmodelontheIntel\n4",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_4",
+        "chunk_id": "1-bit AI Infra.pdf_page_4_chunk_6"
+    },
+    {
+        "text": "CPUisunavailable,theresultsforsmallermodelsclearlyshowthatbitnet.cppcansignificantlylower\ntheenergydemandsoflargelanguagemodelinferenceonhigh-performance,multi-coreprocessors. CPU Kernel 700M 7B 70B\nllama.cpp 0.314 3.013 28.02\nAPPLEM2 bitnet.cpp 0.140 1.068 8.42\nsaving 55.4% 64.6% 70.0%\nllama.cpp 1.367 11.305 N/A\nInteli7-13700H\nbitnet.cpp 0.384 2.017 17.33\n20C64G\nsaving 71.9% 82.2% N/A\nTable6: ComparisonofEnergyCostsAcrossCPUs(Unit: J/Token). \"N/A\"indicatesthatthespecific\nmodelsizecannotbehostedonthetestedCPUwiththegivenkernel. 3.2 InferenceAccuracy\nThebitnet.cppframeworkenableslosslessinferenceforternaryBitNetb1.58LLMs. Toevaluate\ninferenceaccuracy,werandomlyselected1,000promptsfromWildChat[ZRH+24]andcompared\nthe outputs generated by bitnet.cpp and llama.cpp to those produced by an FP32 kernel. The\nevaluation was conducted on a token-by-token basis, with a maximum of 100 tokens per model\noutput,consideringaninferencesamplelosslessonlyifitexactlymatchedthefull-precisionoutput. This evaluation used a 700M BitNetb1.58 model2. The results confirm that bitnet.cpp achieves\naccurate,losslessinferencefor1-bitLLMs.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_5",
+        "chunk_id": "1-bit AI Infra.pdf_page_5_chunk_1"
+    },
+    {
+        "text": "This evaluation used a 700M BitNetb1.58 model2. The results confirm that bitnet.cpp achieves\naccurate,losslessinferencefor1-bitLLMs. llama.cpp bitnet.cpp\nKernel\nTQ1_0 TQ2_0 l2_S TL1 TL2\nAccuracy 1.4% 1.4% 100% 100% 100%\nTable7: Comparisonofinferenceaccuracybetweenllama.cppandbitnet.cpp. TQ1_0andTQ2_0\narekernelsinllama.cpp,whilel2_S,TL1,andTL2arekernelsinbitnet.cpp. Accuracyindicates\ntheproportionoflosslessinferencesamples,whereoutputsmatchedexactlywiththefull-precision\nbaseline. 4 FutureWork\nWeareexpandingbitnet.cpptosupportabroaderrangeofplatformsanddevices,includingmobile\ndevices(e.g., iPhoneandAndroid), NPUs, andGPUs. Wewillalsoworkon1-bitLLMtraining\noptimizationinthefuture. Furthermore,weareinterestedintheco-designofcustomizedhardware\nandsoftwarestacksfor1-bitLLMs. Acknowledgement\nWeexpressoursinceregratitudetoGeorgiGerganovandtheentirellama.cppcommunity,whose\nworkservedasthefoundationforourimplementationofBitNetb1.58kernels. Additionally, we\nextendourthankstoourcolleaguesandfellowinternsatMicrosoftResearchAsiafortheirinvaluable\ndiscussionsandfeedback. Inparticular,weacknowledgeJiangyuWei,ShijieCao,andTingCaofor\nintroducingtheLUTmethodforlow-bitLLMinferenceonCPUsintheirT-MACwork.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_5",
+        "chunk_id": "1-bit AI Infra.pdf_page_5_chunk_2"
+    },
+    {
+        "text": "Inparticular,weacknowledgeJiangyuWei,ShijieCao,andTingCaofor\nintroducingtheLUTmethodforlow-bitLLMinferenceonCPUsintheirT-MACwork. XiaoyanHu\nprovidedextensivesystemanddevicesupport,aswellasinsightfuldiscussionsonoperatingsystem\nintegration. 2Weusedbitnet_b1_58-largeavailableonHuggingFacetodemonstratetheinferencecapabilitiesofbitnet.cpp. This model and the 8B BitNetb1.58[MSvWW24] in the quick start were neither trained nor released by\nMicrosoft. 5",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_5",
+        "chunk_id": "1-bit AI Infra.pdf_page_5_chunk_3"
+    },
+    {
+        "text": "References\n[Bry19] MarcBrysbaert. Howmanywordsdowereadperminute? areviewandmeta-analysis\nofreadingrate. Journalofmemoryandlanguage,109:104047,2019. [lla] llama.cpp. https://github.com/ggerganov/llama.cpp. [MSvWW24] MohamedMekkouri,MarcSun,LeandrovonWerra,andThomasWolf. 1.58-bitllm:\nAneweraofextremequantization,2024. [MWM+24] ShumingMa,HongyuWang,LingxiaoMa,LeiWang,WenhuiWang,ShaohanHuang,\nLiDong,RuipingWang,JilongXue,andFuruWei. Theeraof1-bitllms: Alllarge\nlanguagemodelsarein1.58bits. arXivpreprintarXiv:2402.17764,2024. [PPK+22] GunhoPark,BaeseongPark,MinsubKim,SungjaeLee,JeonghoonKim,Beomseok\nKwon, SeJungKwon, ByeongwookKim, YoungjooLee, andDongsooLee. Lut-\ngemm: Quantizedmatrixmultiplicationbasedonlutsforefficientinferenceinlarge-\nscalegenerativelanguagemodels. arXivpreprintarXiv:2206.09557,2022. [WCC+24] JianyuWei,ShijieCao,TingCao,LingxiaoMa,LeiWang,YanyongZhang,andMao\nYang. T-mac: Cpurenaissanceviatablelookupforlow-bitllmdeploymentonedge. arXivpreprintarXiv:2407.00088,2024.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_6",
+        "chunk_id": "1-bit AI Infra.pdf_page_6_chunk_1"
+    },
+    {
+        "text": "T-mac: Cpurenaissanceviatablelookupforlow-bitllmdeploymentonedge. arXivpreprintarXiv:2407.00088,2024. [WMD+23] HongyuWang,ShumingMa,LiDong,ShaohanHuang,HuaijieWang,LingxiaoMa,\nFanYang,RuipingWang,YiWu,andFuruWei. Bitnet: Scaling1-bittransformers\nforlargelanguagemodels. arXivpreprintarXiv:2310.11453,2023. [ZRH+24] WentingZhao,XiangRen,JackHessel,ClaireCardie,YejinChoi,andYuntianDeng. Wildchat: 1m chatGPT interaction logs in the wild. In The Twelfth International\nConferenceonLearningRepresentations,2024. A ModelConfig\nThetestedmodelsaredummysetupsusedinaresearchcontexttodemonstratetheinferenceperfor-\nmanceofbitnet.cpp.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_6",
+        "chunk_id": "1-bit AI Infra.pdf_page_6_chunk_2"
+    },
+    {
+        "text": "In The Twelfth International\nConferenceonLearningRepresentations,2024. A ModelConfig\nThetestedmodelsaredummysetupsusedinaresearchcontexttodemonstratetheinferenceperfor-\nmanceofbitnet.cpp. Thespecificconfigurationisasfollows:\n{\n1\n\"125M\": {\n2\n\"hidden_size\": 768,\n3\n\"intermediate_size\": 3072,\n4\n\"num_hidden_layers\": 11,\n5\n\"num_attention_heads\": 12\n6\n},\n7\n\"350M\": {\n8\n\"hidden_size\": 1024,\n9\n\"intermediate_size\": 3072,\n10\n\"num_hidden_layers\": 24,\n11\n\"num_attention_heads\": 16\n12\n},\n13\n\"700M\": {\n14\n\"hidden_size\": 1536,\n15\n\"intermediate_size\": 4096,\n16\n\"num_hidden_layers\": 24,\n17\n\"num_attention_heads\": 16\n18\n},\n19\n\"1B\": {\n20\n\"hidden_size\": 2048,\n21\n\"intermediate_size\": 3584,\n22\n\"num_hidden_layers\": 24,\n23\n\"num_attention_heads\": 32\n24\n},\n25\n\"1.5B\": {\n26\n\"hidden_size\": 1536,\n27\n\"intermediate_size\": 9216,\n28\n\"num_hidden_layers\": 28,\n29\n6",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_6",
+        "chunk_id": "1-bit AI Infra.pdf_page_6_chunk_3"
+    },
+    {
+        "text": "\"num_attention_heads\": 32\n30\n},\n31\n\"2.5B\": {\n32\n\"hidden_size\": 2560,\n33\n\"intermediate_size\": 6912,\n34\n\"num_hidden_layers\": 30,\n35\n\"num_attention_heads\": 20\n36\n},\n37\n\"3.8B\": {\n38\n\"hidden_size\": 3840,\n39\n\"intermediate_size\": 8192,\n40\n\"num_hidden_layers\": 24,\n41\n\"num_attention_heads\": 32\n42\n},\n43\n\"7B\": {\n44\n\"hidden_size\": 4096,\n45\n\"intermediate_size\": 12032,\n46\n\"num_hidden_layers\": 32,\n47\n\"num_attention_heads\": 32\n48\n},\n49\n\"13B\": {\n50\n\"hidden_size\": 5120,\n51\n\"intermediate_size\": 13824,\n52\n\"num_hidden_layers\": 40,\n53\n\"num_attention_heads\": 40\n54\n},\n55\n\"30B\": {\n56\n\"hidden_size\": 6656,\n57\n\"intermediate_size\": 16384,\n58\n\"num_hidden_layers\": 60,\n59\n\"num_attention_heads\": 52\n60\n},\n61\n\"70B\": {\n62\n\"hidden_size\": 8192,\n63\n\"intermediate_size\": 24576,\n64\n\"num_hidden_layers\": 80,\n65\n\"num_attention_heads\": 64\n66\n},\n67\n\"100B\": {\n68\n\"hidden_size\": 8192,\n69\n\"intermediate_size\": 45568,\n70\n\"num_hidden_layers\": 72,\n71\n\"num_attention_heads\": 64\n72\n}\n73\n}\n74\nWehopethereleaseofbitnet.cppwillinspirethedevelopmentof1-bitLLMsinlarge-scalesettings\nintermsofmodelsizeandtrainingtokens.",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_7",
+        "chunk_id": "1-bit AI Infra.pdf_page_7_chunk_1"
+    },
+    {
+        "text": "B StatementofContribution\nAll co-authors contributed to discussions, provided input on various aspects of the project, and\nassistedwithexperimentaldesign,paperwriting,andresourcecoordination. Inadditiontothese\ncontributions,J.WangandT.Songcraftedmultiplekernelsandlaidouttheoverarchingarchitecture\nfortheBitNetinferenceframework. J.Wangtookonthefulltaskofkernelimplementation. H.Zhou\ninvestedconsiderabletimerunningexperimentsfocusedoninferencespeed,accuracy,andenergy\nconsumption. 7",
+        "source": "c:\\Users\\mostr\\OneDrive\\Desktop\\papers\\1-bit AI Infra.pdf",
+        "section": "page_7",
+        "chunk_id": "1-bit AI Infra.pdf_page_7_chunk_2"
+    }
+]
